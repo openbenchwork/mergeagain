@@ -1,0 +1,35 @@
+id: d13_soft_delete_stale_row_append
+title: Soft-deleted row remains active when deletes are only filtered on insert (append)
+kind: defective
+failure_pattern: soft_delete_stale_row
+strategy: append
+unique_key: null
+equivalence:
+  mode: exact
+  key: [id]
+  ignore_columns: []
+  retention: none
+dataset:
+  columns:
+  - {name: id, type: integer}
+  - {name: customer_id, type: integer}
+  - {name: amount, type: integer}
+  - {name: event_time, type: timestamp}
+  - {name: is_deleted, type: boolean}
+  key: [id]
+  rows:
+  - {id: 1, customer_id: 1, amount: 10, event_time: '2024-01-01 10:00:00', is_deleted: false}
+  - {id: 2, customer_id: 2, amount: 20, event_time: '2024-01-02 10:00:00', is_deleted: false}
+  - {id: 3, customer_id: 1, amount: 15, event_time: '2024-01-03 10:00:00', is_deleted: false}
+  - {id: 4, customer_id: 2, amount: 5, event_time: '2024-01-04 10:00:00', is_deleted: false}
+  - {id: 5, customer_id: 1, amount: 7, event_time: '2024-01-05 10:00:00', is_deleted: false}
+histories:
+- {generator: soft_delete, seed: 13, batches: 4}
+model: |-
+  select id, customer_id, amount, event_time
+  from raw_events
+  {% if is_incremental() %}
+  where _ingest_seq = (select max(_ingest_seq) from raw_events) and is_deleted = false
+  {% else %}
+  where is_deleted = false
+  {% endif %}

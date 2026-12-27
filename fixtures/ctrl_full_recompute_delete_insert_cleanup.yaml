@@ -1,0 +1,40 @@
+id: ctrl_full_recompute_delete_insert_cleanup
+title: Full aggregate recompute with delete+insert and stale-group cleanup hook
+kind: control
+failure_pattern: none
+strategy: delete+insert
+unique_key: [customer_id]
+equivalence:
+  mode: exact
+  key: []
+  ignore_columns: []
+  retention: none
+post_hook: '{% if is_incremental() %}delete from {{ this }} where customer_id not in (select distinct customer_id from raw_events){%
+  endif %}'
+dataset:
+  columns:
+  - {name: id, type: integer}
+  - {name: customer_id, type: integer}
+  - {name: amount, type: integer}
+  - {name: event_time, type: timestamp}
+  key: [id]
+  rows:
+  - {id: 1, customer_id: 1, amount: 10, event_time: '2024-01-01 10:00:00'}
+  - {id: 2, customer_id: 2, amount: 20, event_time: '2024-01-02 10:00:00'}
+  - {id: 3, customer_id: 1, amount: 15, event_time: '2024-01-02 10:00:00'}
+  - {id: 4, customer_id: 2, amount: 5, event_time: '2024-01-03 10:00:00'}
+  - {id: 5, customer_id: 1, amount: 7, event_time: '2024-01-04 10:00:00'}
+histories:
+- generator: hard_delete
+  seed: 161
+  batches: 4
+  params: {target_row: 0}
+- generator: key_change
+  seed: 162
+  batches: 4
+  params: {group_column: customer_id, target_row: 0}
+- {generator: chronological, seed: 163, batches: 4}
+model: |-
+  select customer_id, sum(amount) as total_amount, count(*) as row_count, max(event_time) as latest_event_time
+  from raw_events
+  group by customer_id

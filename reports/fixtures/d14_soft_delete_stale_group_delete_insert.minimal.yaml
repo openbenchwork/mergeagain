@@ -1,0 +1,114 @@
+id: d14_soft_delete_stale_group_delete_insert
+title: Soft-deleting a group's last active row leaves a stale aggregate (delete+insert)
+kind: defective
+failure_pattern: soft_delete_stale_group
+strategy: delete+insert
+materialization: incremental
+unique_key:
+- customer_id
+history_retaining: false
+equivalence:
+  mode: exact
+  key:
+  - customer_id
+  ignore_columns: []
+  retention: none
+  justification: ''
+dataset:
+  columns:
+  - name: id
+    type: integer
+  - name: customer_id
+    type: integer
+  - name: amount
+    type: integer
+  - name: event_time
+    type: timestamp
+  - name: is_deleted
+    type: boolean
+  key:
+  - id
+  rows:
+  - id: 1
+    customer_id: 1
+    amount: 10
+    event_time: '2024-01-01 10:00:00'
+    is_deleted: false
+  - id: 2
+    customer_id: 2
+    amount: 20
+    event_time: '2024-01-02 10:00:00'
+    is_deleted: false
+  - id: 3
+    customer_id: 2
+    amount: 5
+    event_time: '2024-01-03 10:00:00'
+    is_deleted: false
+  - id: 4
+    customer_id: 2
+    amount: 7
+    event_time: '2024-01-04 10:00:00'
+    is_deleted: false
+  - id: 5
+    customer_id: 2
+    amount: 9
+    event_time: '2024-01-05 10:00:00'
+    is_deleted: false
+model: |
+  select customer_id, sum(amount) as total_amount, count(*) as row_count, max(event_time) as latest_event_time
+  from raw_events
+  where is_deleted = false
+  {% if is_incremental() %}
+    and customer_id in (
+        select customer_id from raw_events
+        where _ingest_seq = (select max(_ingest_seq) from raw_events)
+    )
+  {% endif %}
+  group by customer_id
+observed:
+  details:
+    columns:
+    - customer_id
+    - total_amount
+    - row_count
+    - latest_event_time
+    extra:
+    - - 1
+      - 10
+      - 1
+      - '2024-01-01 10:00:00'
+    extra_count: 1
+    missing: []
+    missing_count: 0
+  first_divergence_batch: 2
+  full_rows: 0
+  incremental_rows: 1
+  minimization:
+    algorithm: ddmin
+    initial_batches: 4
+    initial_ops: 6
+    minimal_batches: 2
+    minimal_ops: 2
+    oracle_calls: 13
+    oracle_unique_evaluations: 4
+  original_history_digest: 4a95843ecb8b8d29
+  signature: extra_rows
+  summary: 'row multisets differ: 0 missing row(s) from incremental result, 1 extra row(s) in incremental result'
+history:
+  batches:
+  - ops:
+    - op: upsert
+      row:
+        id: 1
+        customer_id: 1
+        amount: 10
+        event_time: '2024-01-01 10:00:00'
+        is_deleted: false
+  - ops:
+    - op: upsert
+      row:
+        id: 1
+        customer_id: 1
+        amount: 10
+        event_time: '2024-01-02 10:00:00'
+        is_deleted: true

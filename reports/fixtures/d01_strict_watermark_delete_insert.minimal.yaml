@@ -1,0 +1,110 @@
+id: d01_strict_watermark_delete_insert
+title: Strict event-time watermark drops a late event (delete+insert)
+kind: defective
+failure_pattern: late_arrival_missed
+strategy: delete+insert
+materialization: incremental
+unique_key:
+- customer_id
+history_retaining: false
+equivalence:
+  mode: exact
+  key:
+  - customer_id
+  ignore_columns: []
+  retention: none
+  justification: ''
+dataset:
+  columns:
+  - name: id
+    type: integer
+  - name: customer_id
+    type: integer
+  - name: amount
+    type: integer
+  - name: event_time
+    type: timestamp
+  key:
+  - id
+  rows:
+  - id: 1
+    customer_id: 1
+    amount: 10
+    event_time: '2024-01-01 10:00:00'
+  - id: 2
+    customer_id: 2
+    amount: 20
+    event_time: '2024-01-02 10:00:00'
+  - id: 3
+    customer_id: 1
+    amount: 15
+    event_time: '2024-01-03 10:00:00'
+  - id: 4
+    customer_id: 2
+    amount: 5
+    event_time: '2024-01-04 10:00:00'
+  - id: 5
+    customer_id: 1
+    amount: 7
+    event_time: '2024-01-05 10:00:00'
+model: |
+  {% if is_incremental() %}
+  select customer_id, sum(amount) as total_amount, max(event_time) as latest_event_time
+  from (
+      select customer_id, amount, event_time
+      from raw_events
+      where event_time > (select coalesce(max(latest_event_time), timestamp '1900-01-01') from {{ this }})
+      union all
+      select customer_id, total_amount as amount, latest_event_time as event_time
+      from {{ this }}
+  ) as combined
+  group by customer_id
+  {% else %}
+  select customer_id, sum(amount) as total_amount, max(event_time) as latest_event_time
+  from raw_events
+  group by customer_id
+  {% endif %}
+notes: Running aggregate accumulates prior totals, but a strict event-time watermark skips the delayed row.
+observed:
+  details:
+    columns:
+    - customer_id
+    - total_amount
+    - latest_event_time
+    extra: []
+    extra_count: 0
+    missing:
+    - - 1
+      - 10
+      - '2024-01-01 10:00:00'
+    missing_count: 1
+  first_divergence_batch: 2
+  full_rows: 2
+  incremental_rows: 1
+  minimization:
+    algorithm: ddmin
+    initial_batches: 4
+    initial_ops: 5
+    minimal_batches: 2
+    minimal_ops: 2
+    oracle_calls: 13
+    oracle_unique_evaluations: 4
+  original_history_digest: 1014ed02682d899e
+  signature: missing_rows
+  summary: 'row multisets differ: 1 missing row(s) from incremental result, 0 extra row(s) in incremental result'
+history:
+  batches:
+  - ops:
+    - op: upsert
+      row:
+        id: 2
+        customer_id: 2
+        amount: 20
+        event_time: '2024-01-02 10:00:00'
+  - ops:
+    - op: upsert
+      row:
+        id: 1
+        customer_id: 1
+        amount: 10
+        event_time: '2024-01-01 10:00:00'

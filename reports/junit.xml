@@ -1,0 +1,363 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="mergeagain.corpus" tests="40" failures="0" errors="0" skipped="0">
+  <testcase classname="mergeagain.control" name="ctrl_affected_delete_insert">
+    <system-out>title: Affected-group recompute from current source state (delete+insert)
+strategy: delete+insert unique_key=['customer_id']
+failure_pattern: none
+histories_run: 4 detected=False
+history: late_arrival, batches=4, seed=101 -&gt; equivalent
+history: equal_timestamps, batches=4, seed=102 -&gt; equivalent
+history: duplicate_batch, batches=4, seed=103 -&gt; equivalent
+history: correction, batches=4, seed=104, params={"value_columns":["amount"]} -&gt; equivalent</system-out>
+  </testcase>
+  <testcase classname="mergeagain.control" name="ctrl_affected_merge">
+    <system-out>title: Affected-group recompute from current source state (merge)
+strategy: merge unique_key=['customer_id']
+failure_pattern: none
+histories_run: 4 detected=False
+history: late_arrival, batches=4, seed=111 -&gt; equivalent
+history: equal_timestamps, batches=4, seed=112 -&gt; equivalent
+history: duplicate_batch, batches=4, seed=113 -&gt; equivalent
+history: correction, batches=4, seed=114, params={"value_columns":["amount"]} -&gt; equivalent</system-out>
+  </testcase>
+  <testcase classname="mergeagain.control" name="ctrl_affected_merge_multi_measure">
+    <system-out>title: Affected-group merge recomputes sum, count, min and max from source state
+strategy: merge unique_key=['customer_id']
+failure_pattern: none
+histories_run: 4 detected=False
+history: late_arrival, batches=4, seed=281 -&gt; equivalent
+history: equal_timestamps, batches=4, seed=282 -&gt; equivalent
+history: duplicate_batch, batches=4, seed=283 -&gt; equivalent
+history: correction, batches=4, seed=284, params={"correction_time":"same","target_row":4,"value_columns":["amount"]} -&gt; equivalent</system-out>
+  </testcase>
+  <testcase classname="mergeagain.control" name="ctrl_append_anti_join">
+    <system-out>title: Append with primary-key anti-join skips already-loaded immutable rows
+strategy: append unique_key=None
+failure_pattern: none
+histories_run: 4 detected=False
+history: chronological, batches=4, seed=131 -&gt; equivalent
+history: duplicate_batch, batches=4, seed=132 -&gt; equivalent
+history: late_arrival, batches=4, seed=133 -&gt; equivalent
+history: equal_timestamps, batches=4, seed=134 -&gt; equivalent</system-out>
+  </testcase>
+  <testcase classname="mergeagain.control" name="ctrl_append_latest_batch_immutable">
+    <system-out>title: Append of the latest arriving batch for immutable event rows
+strategy: append unique_key=None
+failure_pattern: none
+histories_run: 3 detected=False
+history: chronological, batches=4, seed=121 -&gt; equivalent
+history: late_arrival, batches=4, seed=122 -&gt; equivalent
+history: equal_timestamps, batches=4, seed=123 -&gt; equivalent</system-out>
+  </testcase>
+  <testcase classname="mergeagain.control" name="ctrl_append_latest_batch_immutable_six">
+    <system-out>title: Append of the latest arriving batch on a six-row immutable dataset
+strategy: append unique_key=None
+failure_pattern: none
+histories_run: 3 detected=False
+history: chronological, batches=4, seed=251 -&gt; equivalent
+history: late_arrival, batches=4, seed=252 -&gt; equivalent
+history: equal_timestamps, batches=4, seed=253 -&gt; equivalent</system-out>
+  </testcase>
+  <testcase classname="mergeagain.control" name="ctrl_daily_grain_composite_key_delete_insert">
+    <system-out>title: Daily grain with composite unique key recomputes affected partitions
+strategy: delete+insert unique_key=['customer_id', 'event_day']
+failure_pattern: none
+histories_run: 4 detected=False
+history: late_arrival, batches=4, seed=291 -&gt; equivalent
+history: equal_timestamps, batches=4, seed=292 -&gt; equivalent
+history: duplicate_batch, batches=4, seed=293 -&gt; equivalent
+history: chronological, batches=4, seed=294 -&gt; equivalent</system-out>
+  </testcase>
+  <testcase classname="mergeagain.control" name="ctrl_event_level_delete_insert">
+    <system-out>title: Row-level delete+insert upserts every row from the latest arriving batch
+strategy: delete+insert unique_key=['id']
+failure_pattern: none
+histories_run: 5 detected=False
+history: mixed, batches=4, seed=241, params={"group_column":"customer_id","value_columns":["amount"]} -&gt; equivalent
+history: duplicate_batch, batches=4, seed=242 -&gt; equivalent
+history: correction, batches=4, seed=243, params={"correction_time":"earlier","value_columns":["amount"]} -&gt; equivalent
+history: key_change, batches=4, seed=244, params={"group_column":"customer_id","target_row":0} -&gt; equivalent
+history: equal_timestamps, batches=4, seed=245 -&gt; equivalent</system-out>
+  </testcase>
+  <testcase classname="mergeagain.control" name="ctrl_full_recompute_delete_insert_cleanup">
+    <system-out>title: Full aggregate recompute with delete+insert and stale-group cleanup hook
+strategy: delete+insert unique_key=['customer_id']
+failure_pattern: none
+histories_run: 3 detected=False
+history: hard_delete, batches=4, seed=161, params={"target_row":0} -&gt; equivalent
+history: key_change, batches=4, seed=162, params={"group_column":"customer_id","target_row":0} -&gt; equivalent
+history: chronological, batches=4, seed=163 -&gt; equivalent</system-out>
+  </testcase>
+  <testcase classname="mergeagain.control" name="ctrl_full_recompute_merge_cleanup">
+    <system-out>title: Full aggregate recompute with merge and stale-group cleanup hook
+strategy: merge unique_key=['customer_id']
+failure_pattern: none
+histories_run: 3 detected=False
+history: hard_delete, batches=4, seed=171, params={"target_row":0} -&gt; equivalent
+history: key_change, batches=4, seed=172, params={"group_column":"customer_id","target_row":0} -&gt; equivalent
+history: equal_timestamps, batches=4, seed=173 -&gt; equivalent</system-out>
+  </testcase>
+  <testcase classname="mergeagain.control" name="ctrl_history_retaining_first_seen">
+    <system-out>title: History-retaining aggregate keeps first_seen_seq under an explicit keyed contract
+strategy: merge unique_key=['customer_id']
+failure_pattern: none
+histories_run: 3 detected=False
+history: correction, batches=4, seed=261, params={"value_columns":["amount"]} -&gt; equivalent
+history: chronological, batches=4, seed=262 -&gt; equivalent
+history: late_arrival, batches=4, seed=263 -&gt; equivalent</system-out>
+  </testcase>
+  <testcase classname="mergeagain.control" name="ctrl_key_change_recompute_merge">
+    <system-out>title: Full recompute with merge cleanup handles key changes and same-time corrections
+strategy: merge unique_key=['customer_id']
+failure_pattern: none
+histories_run: 3 detected=False
+history: key_change, batches=4, seed=201, params={"group_column":"customer_id","target_row":0} -&gt; equivalent
+history: correction, batches=4, seed=202, params={"correction_time":"same","target_row":2,"value_columns":["amount"]} -&gt; equivalent
+history: late_arrival, batches=4, seed=203 -&gt; equivalent</system-out>
+  </testcase>
+  <testcase classname="mergeagain.control" name="ctrl_latest_per_key_delete_insert">
+    <system-out>title: Latest row per customer with delete+insert and same-timestamp correction tie-break
+strategy: delete+insert unique_key=['customer_id']
+failure_pattern: none
+histories_run: 5 detected=False
+history: late_arrival, batches=4, seed=221 -&gt; equivalent
+history: chronological, batches=4, seed=222 -&gt; equivalent
+history: correction, batches=4, seed=223, params={"correction_time":"same","target_row":4,"value_columns":["amount"]} -&gt; equivalent
+history: duplicate_batch, batches=4, seed=224 -&gt; equivalent
+history: mixed, batches=4, seed=225, params={"value_columns":["amount"]} -&gt; equivalent</system-out>
+  </testcase>
+  <testcase classname="mergeagain.control" name="ctrl_latest_per_key_merge">
+    <system-out>title: Latest row per customer with incoming/existing merge dedupe
+strategy: merge unique_key=['customer_id']
+failure_pattern: none
+histories_run: 5 detected=False
+history: late_arrival, batches=4, seed=211 -&gt; equivalent
+history: equal_timestamps, batches=4, seed=212 -&gt; equivalent
+history: correction, batches=4, seed=213, params={"target_row":4,"value_columns":["amount"]} -&gt; equivalent
+history: correction, batches=4, seed=214, params={"correction_time":"same","target_row":4,"value_columns":["amount"]} -&gt; equivalent
+history: duplicate_batch, batches=4, seed=215 -&gt; equivalent</system-out>
+  </testcase>
+  <testcase classname="mergeagain.control" name="ctrl_row_delete_insert_latest">
+    <system-out>title: Row-level delete+insert with incoming/existing comparison and dedupe
+strategy: delete+insert unique_key=['customer_id']
+failure_pattern: none
+histories_run: 6 detected=False
+history: late_arrival, batches=4, seed=151 -&gt; equivalent
+history: equal_timestamps, batches=4, seed=152 -&gt; equivalent
+history: correction, batches=4, seed=153, params={"value_columns":["amount"]} -&gt; equivalent
+history: key_change, batches=4, seed=154, params={"group_column":"customer_id","target_row":0} -&gt; equivalent
+history: duplicate_batch, batches=4, seed=155 -&gt; equivalent
+history: mixed, batches=4, seed=156, params={"value_columns":["amount"]} -&gt; equivalent</system-out>
+  </testcase>
+  <testcase classname="mergeagain.control" name="ctrl_row_merge_ingest_watermark">
+    <system-out>title: Row-level merge tracks ingestion watermark and upserts changed rows by id
+strategy: merge unique_key=['id']
+failure_pattern: none
+histories_run: 6 detected=False
+history: duplicate_batch, batches=4, seed=231 -&gt; equivalent
+history: correction, batches=4, seed=232, params={"value_columns":["amount"]} -&gt; equivalent
+history: key_change, batches=4, seed=233, params={"group_column":"customer_id","target_row":0} -&gt; equivalent
+history: mixed, batches=4, seed=234, params={"group_column":"customer_id","value_columns":["amount"]} -&gt; equivalent
+history: equal_timestamps, batches=4, seed=235 -&gt; equivalent
+history: late_arrival, batches=4, seed=236 -&gt; equivalent</system-out>
+  </testcase>
+  <testcase classname="mergeagain.control" name="ctrl_row_merge_latest">
+    <system-out>title: Row-level merge compares incoming rows with the existing row before upsert
+strategy: merge unique_key=['customer_id']
+failure_pattern: none
+histories_run: 5 detected=False
+history: late_arrival, batches=4, seed=141 -&gt; equivalent
+history: equal_timestamps, batches=4, seed=142 -&gt; equivalent
+history: correction, batches=4, seed=143, params={"value_columns":["amount"]} -&gt; equivalent
+history: duplicate_batch, batches=4, seed=144 -&gt; equivalent
+history: mixed, batches=4, seed=145, params={"value_columns":["amount"]} -&gt; equivalent</system-out>
+  </testcase>
+  <testcase classname="mergeagain.control" name="ctrl_soft_delete_affected_delete_insert">
+    <system-out>title: Affected-group recompute excluding soft-deleted rows (delete+insert)
+strategy: delete+insert unique_key=['customer_id']
+failure_pattern: none
+histories_run: 4 detected=False
+history: soft_delete, batches=4, seed=181, params={"target_row":0} -&gt; equivalent
+history: correction, batches=4, seed=182, params={"value_columns":["amount"]} -&gt; equivalent
+history: chronological, batches=4, seed=183 -&gt; equivalent
+history: duplicate_batch, batches=4, seed=184 -&gt; equivalent</system-out>
+  </testcase>
+  <testcase classname="mergeagain.control" name="ctrl_soft_delete_cleanup_delete_insert">
+    <system-out>title: Soft-delete affected-group recompute with delete+insert and stale-group cleanup
+strategy: delete+insert unique_key=['customer_id']
+failure_pattern: none
+histories_run: 3 detected=False
+history: soft_delete, batches=4, seed=271, params={"target_row":0} -&gt; equivalent
+history: duplicate_batch, batches=4, seed=272 -&gt; equivalent
+history: correction, batches=4, seed=273, params={"value_columns":["amount"]} -&gt; equivalent</system-out>
+  </testcase>
+  <testcase classname="mergeagain.control" name="ctrl_soft_delete_cleanup_merge">
+    <system-out>title: Affected-group soft-delete recompute with merge and stale-group cleanup
+strategy: merge unique_key=['customer_id']
+failure_pattern: none
+histories_run: 3 detected=False
+history: soft_delete, batches=4, seed=191, params={"target_row":0} -&gt; equivalent
+history: correction, batches=4, seed=192, params={"value_columns":["amount"]} -&gt; equivalent
+history: chronological, batches=4, seed=193 -&gt; equivalent</system-out>
+  </testcase>
+  <testcase classname="mergeagain.defective" name="d01_strict_watermark_delete_insert">
+    <system-out>title: Strict event-time watermark drops a late event (delete+insert)
+strategy: delete+insert unique_key=['customer_id']
+failure_pattern: late_arrival_missed
+histories_run: 1 detected=True
+history: late_arrival, batches=4, seed=1 -&gt; diverged at batch 4 (row_mismatch): row multisets differ: 1 missing row(s) from incremental result, 1 extra row(s) in incremental result
+minimal: batches 4-&gt;2, ops 5-&gt;2, oracle_calls=13, unique_evaluations=4</system-out>
+  </testcase>
+  <testcase classname="mergeagain.defective" name="d02_strict_watermark_merge">
+    <system-out>title: Strict event-time watermark drops a late event (merge)
+strategy: merge unique_key=['customer_id']
+failure_pattern: late_arrival_missed
+histories_run: 1 detected=True
+history: late_arrival, batches=4, seed=2 -&gt; diverged at batch 4 (row_mismatch): row multisets differ: 1 missing row(s) from incremental result, 1 extra row(s) in incremental result
+minimal: batches 4-&gt;2, ops 5-&gt;2, oracle_calls=13, unique_evaluations=4</system-out>
+  </testcase>
+  <testcase classname="mergeagain.defective" name="d03_strict_watermark_append">
+    <system-out>title: Strict event-time watermark drops a late event (append)
+strategy: append unique_key=None
+failure_pattern: late_arrival_missed
+histories_run: 1 detected=True
+history: late_arrival, batches=4, seed=3 -&gt; diverged at batch 4 (missing_rows): row multisets differ: 1 missing row(s) from incremental result, 0 extra row(s) in incremental result
+minimal: batches 4-&gt;2, ops 5-&gt;2, oracle_calls=13, unique_evaluations=4</system-out>
+  </testcase>
+  <testcase classname="mergeagain.defective" name="d04_inclusive_watermark_append">
+    <system-out>title: Inclusive event-time watermark re-appends boundary rows (append)
+strategy: append unique_key=None
+failure_pattern: boundary_duplication
+histories_run: 1 detected=True
+history: equal_timestamps, batches=4, seed=4 -&gt; diverged at batch 2 (extra_rows): row multisets differ: 0 missing row(s) from incremental result, 1 extra row(s) in incremental result
+minimal: batches 4-&gt;2, ops 5-&gt;2, oracle_calls=12, unique_evaluations=3</system-out>
+  </testcase>
+  <testcase classname="mergeagain.defective" name="d05_running_sum_append_boundary">
+    <system-out>title: Inclusive watermark doubles the timestamp boundary on a running aggregate (append)
+strategy: append unique_key=None
+failure_pattern: boundary_duplication
+histories_run: 1 detected=True
+history: equal_timestamps, batches=4, seed=5 -&gt; diverged at batch 2 (extra_rows): row multisets differ: 0 missing row(s) from incremental result, 2 extra row(s) in incremental result
+minimal: batches 4-&gt;2, ops 5-&gt;2, oracle_calls=12, unique_evaluations=3</system-out>
+  </testcase>
+  <testcase classname="mergeagain.defective" name="d06_replay_append_no_dedupe">
+    <system-out>title: Replayed batch is appended again without idempotency (append)
+strategy: append unique_key=None
+failure_pattern: duplicate_replay_not_idempotent
+histories_run: 1 detected=True
+history: duplicate_batch, batches=4, seed=6 -&gt; diverged at batch 4 (extra_rows): row multisets differ: 0 missing row(s) from incremental result, 2 extra row(s) in incremental result
+minimal: batches 4-&gt;2, ops 7-&gt;2, oracle_calls=23, unique_evaluations=8</system-out>
+  </testcase>
+  <testcase classname="mergeagain.defective" name="d07_anti_join_correction_merge">
+    <system-out>title: Anti-join on primary key ignores corrected records (merge)
+strategy: merge unique_key=['id']
+failure_pattern: correction_ignored
+histories_run: 1 detected=True
+history: correction, batches=4, seed=7, params={"value_columns":["amount"]} -&gt; diverged at batch 4 (row_mismatch): row multisets differ: 1 missing row(s) from incremental result, 1 extra row(s) in incremental result
+minimal: batches 4-&gt;2, ops 6-&gt;2, oracle_calls=13, unique_evaluations=4</system-out>
+  </testcase>
+  <testcase classname="mergeagain.defective" name="d08_anti_join_correction_append">
+    <system-out>title: Anti-join on primary key ignores corrected records (append)
+strategy: append unique_key=None
+failure_pattern: correction_ignored
+histories_run: 1 detected=True
+history: correction, batches=4, seed=8, params={"value_columns":["amount"]} -&gt; diverged at batch 4 (row_mismatch): row multisets differ: 1 missing row(s) from incremental result, 1 extra row(s) in incremental result
+minimal: batches 4-&gt;2, ops 6-&gt;2, oracle_calls=13, unique_evaluations=4</system-out>
+  </testcase>
+  <testcase classname="mergeagain.defective" name="d09_batch_aggregate_delete_insert">
+    <system-out>title: Batch-scoped aggregate overwrites prior totals (delete+insert)
+strategy: delete+insert unique_key=['customer_id']
+failure_pattern: batch_scoped_aggregate_overwrite
+histories_run: 1 detected=True
+history: chronological, batches=4, seed=9 -&gt; diverged at batch 2 (row_mismatch): row multisets differ: 1 missing row(s) from incremental result, 1 extra row(s) in incremental result
+minimal: batches 4-&gt;2, ops 5-&gt;2, oracle_calls=13, unique_evaluations=4</system-out>
+  </testcase>
+  <testcase classname="mergeagain.defective" name="d10_batch_aggregate_merge">
+    <system-out>title: Batch-scoped aggregate overwrites prior totals (merge)
+strategy: merge unique_key=['customer_id']
+failure_pattern: batch_scoped_aggregate_overwrite
+histories_run: 1 detected=True
+history: chronological, batches=4, seed=10 -&gt; diverged at batch 2 (row_mismatch): row multisets differ: 1 missing row(s) from incremental result, 1 extra row(s) in incremental result
+minimal: batches 4-&gt;2, ops 5-&gt;2, oracle_calls=13, unique_evaluations=4</system-out>
+  </testcase>
+  <testcase classname="mergeagain.defective" name="d11_hard_delete_ignored_merge">
+    <system-out>title: Physical source delete is never propagated (merge)
+strategy: merge unique_key=['id']
+failure_pattern: hard_delete_ignored
+histories_run: 1 detected=True
+history: hard_delete, batches=4, seed=11 -&gt; diverged at batch 4 (extra_rows): row multisets differ: 0 missing row(s) from incremental result, 1 extra row(s) in incremental result
+minimal: batches 4-&gt;2, ops 6-&gt;2, oracle_calls=13, unique_evaluations=4</system-out>
+  </testcase>
+  <testcase classname="mergeagain.defective" name="d12_hard_delete_ignored_delete_insert">
+    <system-out>title: Physical source delete is never propagated (delete+insert)
+strategy: delete+insert unique_key=['id']
+failure_pattern: hard_delete_ignored
+histories_run: 1 detected=True
+history: hard_delete, batches=4, seed=12 -&gt; diverged at batch 4 (extra_rows): row multisets differ: 0 missing row(s) from incremental result, 1 extra row(s) in incremental result
+minimal: batches 4-&gt;2, ops 6-&gt;2, oracle_calls=13, unique_evaluations=4</system-out>
+  </testcase>
+  <testcase classname="mergeagain.defective" name="d13_soft_delete_stale_row_append">
+    <system-out>title: Soft-deleted row remains active when deletes are only filtered on insert (append)
+strategy: append unique_key=None
+failure_pattern: soft_delete_stale_row
+histories_run: 1 detected=True
+history: soft_delete, batches=4, seed=13 -&gt; diverged at batch 4 (extra_rows): row multisets differ: 0 missing row(s) from incremental result, 1 extra row(s) in incremental result
+minimal: batches 4-&gt;2, ops 6-&gt;2, oracle_calls=13, unique_evaluations=4</system-out>
+  </testcase>
+  <testcase classname="mergeagain.defective" name="d14_soft_delete_stale_group_delete_insert">
+    <system-out>title: Soft-deleting a group's last active row leaves a stale aggregate (delete+insert)
+strategy: delete+insert unique_key=['customer_id']
+failure_pattern: soft_delete_stale_group
+histories_run: 1 detected=True
+history: soft_delete, batches=4, seed=14 -&gt; diverged at batch 4 (extra_rows): row multisets differ: 0 missing row(s) from incremental result, 1 extra row(s) in incremental result
+minimal: batches 4-&gt;2, ops 6-&gt;2, oracle_calls=13, unique_evaluations=4</system-out>
+  </testcase>
+  <testcase classname="mergeagain.defective" name="d15_key_change_stale_delete_insert">
+    <system-out>title: Grouping-key change leaves the old group's aggregate behind (delete+insert)
+strategy: delete+insert unique_key=['customer_id']
+failure_pattern: grouping_key_stale_group
+histories_run: 1 detected=True
+history: key_change, batches=4, seed=15, params={"group_column":"customer_id"} -&gt; diverged at batch 4 (row_mismatch): row multisets differ: 1 missing row(s) from incremental result, 1 extra row(s) in incremental result
+minimal: batches 4-&gt;2, ops 6-&gt;2, oracle_calls=13, unique_evaluations=4</system-out>
+  </testcase>
+  <testcase classname="mergeagain.defective" name="d16_key_change_stale_merge">
+    <system-out>title: Grouping-key change leaves the old group's aggregate behind (merge)
+strategy: merge unique_key=['customer_id']
+failure_pattern: grouping_key_stale_group
+histories_run: 1 detected=True
+history: key_change, batches=4, seed=16, params={"group_column":"customer_id"} -&gt; diverged at batch 4 (row_mismatch): row multisets differ: 1 missing row(s) from incremental result, 1 extra row(s) in incremental result
+minimal: batches 4-&gt;2, ops 6-&gt;2, oracle_calls=13, unique_evaluations=4</system-out>
+  </testcase>
+  <testcase classname="mergeagain.defective" name="d17_merge_duplicate_source_keys">
+    <system-out>title: Merge receives duplicate unique keys from one batch and creates duplicate keys
+strategy: merge unique_key=['customer_id']
+failure_pattern: merge_duplicate_key_source
+histories_run: 1 detected=True
+history: chronological, batches=3, seed=17 -&gt; diverged at batch 2 (duplicate_keys): key multiplicity violation for key ['customer_id']: 1 duplicate key(s) in incremental, 0 in full rebuild
+minimal: batches 3-&gt;2, ops 6-&gt;3, oracle_calls=15, unique_evaluations=6</system-out>
+  </testcase>
+  <testcase classname="mergeagain.defective" name="d18_wrong_unique_key_grain">
+    <system-out>title: Unique key coarser than the output grain deletes unrelated partitions
+strategy: delete+insert unique_key=['customer_id']
+failure_pattern: wrong_unique_key_grain
+histories_run: 1 detected=True
+history: chronological, batches=4, seed=18 -&gt; diverged at batch 2 (missing_rows): row multisets differ: 1 missing row(s) from incremental result, 0 extra row(s) in incremental result
+minimal: batches 4-&gt;2, ops 5-&gt;2, oracle_calls=13, unique_evaluations=4</system-out>
+  </testcase>
+  <testcase classname="mergeagain.defective" name="d19_missing_unique_key_delete_insert">
+    <system-out>title: delete+insert without unique_key silently degrades to append in dbt-duckdb
+strategy: delete+insert unique_key=None
+failure_pattern: missing_unique_key_appends
+histories_run: 1 detected=True
+history: chronological, batches=4, seed=19 -&gt; diverged at batch 2 (extra_rows): row multisets differ: 0 missing row(s) from incremental result, 2 extra row(s) in incremental result
+minimal: batches 4-&gt;2, ops 5-&gt;2, oracle_calls=12, unique_evaluations=3</system-out>
+  </testcase>
+  <testcase classname="mergeagain.defective" name="d20_late_correction_strict_watermark">
+    <system-out>title: Late correction with an earlier event_time is dropped by a strict watermark (merge)
+strategy: merge unique_key=['id']
+failure_pattern: late_correction_missed
+histories_run: 1 detected=True
+history: correction, batches=4, seed=20, params={"correction_time":"earlier","value_columns":["amount"]} -&gt; diverged at batch 4 (row_mismatch): row multisets differ: 1 missing row(s) from incremental result, 1 extra row(s) in incremental result
+minimal: batches 4-&gt;2, ops 6-&gt;2, oracle_calls=12, unique_evaluations=3</system-out>
+  </testcase>
+</testsuite>

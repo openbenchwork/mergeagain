@@ -1,0 +1,102 @@
+id: d09_batch_aggregate_delete_insert
+title: Batch-scoped aggregate overwrites prior totals (delete+insert)
+kind: defective
+failure_pattern: batch_scoped_aggregate_overwrite
+strategy: delete+insert
+materialization: incremental
+unique_key:
+- customer_id
+history_retaining: false
+equivalence:
+  mode: exact
+  key:
+  - customer_id
+  ignore_columns: []
+  retention: none
+  justification: ''
+dataset:
+  columns:
+  - name: id
+    type: integer
+  - name: customer_id
+    type: integer
+  - name: amount
+    type: integer
+  - name: event_time
+    type: timestamp
+  key:
+  - id
+  rows:
+  - id: 1
+    customer_id: 1
+    amount: 10
+    event_time: '2024-01-01 10:00:00'
+  - id: 2
+    customer_id: 2
+    amount: 20
+    event_time: '2024-01-02 10:00:00'
+  - id: 3
+    customer_id: 1
+    amount: 15
+    event_time: '2024-01-02 10:00:00'
+  - id: 4
+    customer_id: 2
+    amount: 5
+    event_time: '2024-01-03 10:00:00'
+  - id: 5
+    customer_id: 1
+    amount: 7
+    event_time: '2024-01-04 10:00:00'
+model: |
+  select customer_id, sum(amount) as total_amount, max(event_time) as latest_event_time
+  from raw_events
+  {% if is_incremental() %}
+  where _ingest_seq = (select max(_ingest_seq) from raw_events)
+  {% endif %}
+  group by customer_id
+observed:
+  details:
+    columns:
+    - customer_id
+    - total_amount
+    - latest_event_time
+    extra:
+    - - 1
+      - 7
+      - '2024-01-04 10:00:00'
+    extra_count: 1
+    missing:
+    - - 1
+      - 17
+      - '2024-01-04 10:00:00'
+    missing_count: 1
+  first_divergence_batch: 2
+  full_rows: 1
+  incremental_rows: 1
+  minimization:
+    algorithm: ddmin
+    initial_batches: 4
+    initial_ops: 5
+    minimal_batches: 2
+    minimal_ops: 2
+    oracle_calls: 13
+    oracle_unique_evaluations: 4
+  original_history_digest: 38bcb28038663c3d
+  signature: row_mismatch
+  summary: 'row multisets differ: 1 missing row(s) from incremental result, 1 extra row(s) in incremental result'
+history:
+  batches:
+  - ops:
+    - op: upsert
+      row:
+        id: 1
+        customer_id: 1
+        amount: 10
+        event_time: '2024-01-01 10:00:00'
+  - ops:
+    - op: upsert
+      row:
+        id: 5
+        customer_id: 1
+        amount: 7
+        event_time: '2024-01-04 10:00:00'

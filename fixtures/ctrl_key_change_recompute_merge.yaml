@@ -1,0 +1,43 @@
+id: ctrl_key_change_recompute_merge
+title: Full recompute with merge cleanup handles key changes and same-time corrections
+kind: control
+failure_pattern: none
+strategy: merge
+unique_key: [customer_id]
+equivalence:
+  mode: exact
+  key: []
+  ignore_columns: []
+  retention: none
+post_hook: '{% if is_incremental() %}delete from {{ this }} where customer_id not in (select distinct customer_id from raw_events){%
+  endif %}'
+dataset:
+  columns:
+  - {name: id, type: integer}
+  - {name: customer_id, type: integer}
+  - {name: amount, type: integer}
+  - {name: event_time, type: timestamp}
+  key: [id]
+  rows:
+  - {id: 1, customer_id: 1, amount: 10, event_time: '2024-01-01 10:00:00'}
+  - {id: 2, customer_id: 2, amount: 20, event_time: '2024-01-02 10:00:00'}
+  - {id: 3, customer_id: 1, amount: 15, event_time: '2024-01-03 10:00:00'}
+  - {id: 4, customer_id: 2, amount: 5, event_time: '2024-01-04 10:00:00'}
+  - {id: 5, customer_id: 1, amount: 7, event_time: '2024-01-05 10:00:00'}
+histories:
+- generator: key_change
+  seed: 201
+  batches: 4
+  params: {group_column: customer_id, target_row: 0}
+- generator: correction
+  seed: 202
+  batches: 4
+  params:
+    value_columns: [amount]
+    correction_time: same
+    target_row: 2
+- {generator: late_arrival, seed: 203, batches: 4}
+model: |-
+  select customer_id, sum(amount) as total_amount, count(*) as row_count, max(event_time) as latest_event_time
+  from raw_events
+  group by customer_id

@@ -1,0 +1,43 @@
+id: ctrl_affected_merge
+title: Affected-group recompute from current source state (merge)
+kind: control
+failure_pattern: none
+strategy: merge
+unique_key: [customer_id]
+equivalence:
+  mode: exact
+  key: []
+  ignore_columns: []
+  retention: none
+dataset:
+  columns:
+  - {name: id, type: integer}
+  - {name: customer_id, type: integer}
+  - {name: amount, type: integer}
+  - {name: event_time, type: timestamp}
+  key: [id]
+  rows:
+  - {id: 1, customer_id: 1, amount: 10, event_time: '2024-01-01 10:00:00'}
+  - {id: 2, customer_id: 2, amount: 20, event_time: '2024-01-02 10:00:00'}
+  - {id: 3, customer_id: 1, amount: 15, event_time: '2024-01-02 10:00:00'}
+  - {id: 4, customer_id: 2, amount: 5, event_time: '2024-01-03 10:00:00'}
+  - {id: 5, customer_id: 1, amount: 7, event_time: '2024-01-04 10:00:00'}
+histories:
+- {generator: late_arrival, seed: 111, batches: 4}
+- {generator: equal_timestamps, seed: 112, batches: 4}
+- {generator: duplicate_batch, seed: 113, batches: 4}
+- generator: correction
+  seed: 114
+  batches: 4
+  params:
+    value_columns: [amount]
+model: |-
+  select customer_id, sum(amount) as total_amount, count(*) as row_count, max(event_time) as latest_event_time
+  from raw_events
+  {% if is_incremental() %}
+  where customer_id in (
+      select customer_id from raw_events
+      where _ingest_seq = (select max(_ingest_seq) from raw_events)
+  )
+  {% endif %}
+  group by customer_id

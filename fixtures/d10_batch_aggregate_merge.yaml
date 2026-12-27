@@ -1,0 +1,33 @@
+id: d10_batch_aggregate_merge
+title: Batch-scoped aggregate overwrites prior totals (merge)
+kind: defective
+failure_pattern: batch_scoped_aggregate_overwrite
+strategy: merge
+unique_key: [customer_id]
+equivalence:
+  mode: exact
+  key: [customer_id]
+  ignore_columns: []
+  retention: none
+dataset:
+  columns:
+  - {name: id, type: integer}
+  - {name: customer_id, type: integer}
+  - {name: amount, type: integer}
+  - {name: event_time, type: timestamp}
+  key: [id]
+  rows:
+  - {id: 1, customer_id: 1, amount: 10, event_time: '2024-01-01 10:00:00'}
+  - {id: 2, customer_id: 2, amount: 20, event_time: '2024-01-02 10:00:00'}
+  - {id: 3, customer_id: 1, amount: 15, event_time: '2024-01-02 10:00:00'}
+  - {id: 4, customer_id: 2, amount: 5, event_time: '2024-01-03 10:00:00'}
+  - {id: 5, customer_id: 1, amount: 7, event_time: '2024-01-04 10:00:00'}
+histories:
+- {generator: chronological, seed: 10, batches: 4}
+model: |-
+  select customer_id, sum(amount) as total_amount, max(event_time) as latest_event_time
+  from raw_events
+  {% if is_incremental() %}
+  where _ingest_seq = (select max(_ingest_seq) from raw_events)
+  {% endif %}
+  group by customer_id

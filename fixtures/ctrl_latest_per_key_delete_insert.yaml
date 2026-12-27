@@ -1,0 +1,74 @@
+id: ctrl_latest_per_key_delete_insert
+title: Latest row per customer with delete+insert and same-timestamp correction tie-break
+kind: control
+failure_pattern: none
+strategy: delete+insert
+unique_key: [customer_id]
+equivalence:
+  mode: keyed
+  key: [customer_id]
+  ignore_columns: []
+  retention: none
+dataset:
+  columns:
+  - {name: id, type: integer}
+  - {name: customer_id, type: integer}
+  - {name: amount, type: integer}
+  - {name: event_time, type: timestamp}
+  key: [id]
+  rows:
+  - {id: 1, customer_id: 1, amount: 10, event_time: '2024-01-01 10:00:00'}
+  - {id: 2, customer_id: 2, amount: 20, event_time: '2024-01-02 10:00:00'}
+  - {id: 3, customer_id: 1, amount: 15, event_time: '2024-01-02 10:00:00'}
+  - {id: 4, customer_id: 2, amount: 5, event_time: '2024-01-03 10:00:00'}
+  - {id: 5, customer_id: 1, amount: 7, event_time: '2024-01-04 10:00:00'}
+histories:
+- {generator: late_arrival, seed: 221, batches: 4}
+- {generator: chronological, seed: 222, batches: 4}
+- generator: correction
+  seed: 223
+  batches: 4
+  params:
+    value_columns: [amount]
+    correction_time: same
+    target_row: 4
+- {generator: duplicate_batch, seed: 224, batches: 4}
+- generator: mixed
+  seed: 225
+  batches: 4
+  params:
+    value_columns: [amount]
+model: |-
+  {% if is_incremental() %}
+  with incoming as (
+      select id, customer_id, amount, event_time, _ingest_seq
+      from raw_events
+      where _ingest_seq = (select max(_ingest_seq) from raw_events)
+  ),
+  candidates as (
+      select * from incoming
+      union all
+      select latest_id as id, customer_id, latest_amount as amount,
+             latest_event_time as event_time, latest_ingest_seq as _ingest_seq
+      from {{ this }}
+      where customer_id in (select customer_id from incoming)
+  ),
+  ranked as (
+      select *, row_number() over (
+          partition by customer_id order by event_time desc, _ingest_seq desc, id desc
+      ) as rn
+      from candidates
+  )
+  select customer_id, id as latest_id, amount as latest_amount,
+         event_time as latest_event_time, _ingest_seq as latest_ingest_seq
+  from ranked where rn = 1
+  {% else %}
+  select customer_id, id as latest_id, amount as latest_amount,
+         event_time as latest_event_time, _ingest_seq as latest_ingest_seq
+  from (
+      select *, row_number() over (
+          partition by customer_id order by event_time desc, _ingest_seq desc, id desc
+      ) as rn
+      from raw_events
+  ) where rn = 1
+  {% endif %}

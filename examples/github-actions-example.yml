@@ -1,0 +1,34 @@
+# Example: run MergeAgain against your own fixture files in a pull request.
+# Copy into .github/workflows/ in a repository that vendors MergeAgain or
+# installs it (e.g. with `uv add --git https://github.com/openbenchwork/mergeagain`).
+name: mergeagain
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  incremental-equivalence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - run: uv sync --frozen --extra dev
+      - name: Validate fixtures and generators
+        run: uv run mergeagain validate fixtures/
+      - name: Run arrival histories against real dbt-duckdb
+        run: >
+          uv run mergeagain corpus fixtures/
+          --out mergeagain-reports
+          --runtime-dir .runtime
+          --workers 2
+      - name: Upload reports, minimal YAML fixtures and SQL differences
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mergeagain-reports
+          path: mergeagain-reports/

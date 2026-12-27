@@ -1,0 +1,345 @@
+{
+  "cases": [
+    {
+      "compiled_sql": "MERGE INTO \"probe\".\"main\".\"probe_model\" AS DBT_INTERNAL_DEST\n        USING \"probe_model__dbt_tmp\" AS DBT_INTERNAL_SOURCE\n        \n            \n        \n        ON (FALSE)\n    \n    WHEN MATCHED\n    THEN\n        UPDATE BY NAME\n    WHEN NOT MATCHED\n        \n    THEN\n        INSERT BY NAME",
+      "description": "dbt-duckdb merge strategy with no unique_key declared",
+      "name": "merge_without_unique_key",
+      "rows_after_each_successful_step": [
+        [
+          [
+            1,
+            1,
+            10,
+            "2024-01-01 10:00:00",
+            1
+          ]
+        ],
+        [
+          [
+            1,
+            1,
+            10,
+            "2024-01-01 10:00:00",
+            1
+          ],
+          [
+            1,
+            2,
+            20,
+            "2024-01-01 10:00:00",
+            2
+          ]
+        ]
+      ],
+      "steps": [
+        {
+          "error": null,
+          "step": "initial_load",
+          "success": true
+        },
+        {
+          "error": null,
+          "ops": [
+            {
+              "_ingest_seq": 2,
+              "amount": 20,
+              "customer_id": 1,
+              "id": 2
+            }
+          ],
+          "step": "incremental_batch",
+          "success": true
+        }
+      ],
+      "strategy": "merge",
+      "unique_key": null
+    },
+    {
+      "compiled_sql": "insert into \"probe\".\"main\".\"probe_model\" (\"customer_id\", \"id\", \"amount\", \"event_time\", \"_ingest_seq\")\n    (\n        select \"customer_id\", \"id\", \"amount\", \"event_time\", \"_ingest_seq\"\n        from \"probe_model__dbt_tmp\"\n    )",
+      "description": "dbt-duckdb delete+insert strategy with no unique_key declared",
+      "name": "delete_insert_without_unique_key",
+      "rows_after_each_successful_step": [
+        [
+          [
+            1,
+            1,
+            10,
+            "2024-01-01 10:00:00",
+            1
+          ]
+        ],
+        [
+          [
+            1,
+            1,
+            10,
+            "2024-01-01 10:00:00",
+            1
+          ],
+          [
+            1,
+            2,
+            20,
+            "2024-01-01 10:00:00",
+            2
+          ]
+        ]
+      ],
+      "steps": [
+        {
+          "error": null,
+          "step": "initial_load",
+          "success": true
+        },
+        {
+          "error": null,
+          "ops": [
+            {
+              "_ingest_seq": 2,
+              "amount": 20,
+              "customer_id": 1,
+              "id": 2
+            }
+          ],
+          "step": "incremental_batch",
+          "success": true
+        }
+      ],
+      "strategy": "delete+insert",
+      "unique_key": null
+    },
+    {
+      "compiled_sql": "MERGE INTO \"probe\".\"main\".\"probe_model\" AS DBT_INTERNAL_DEST\n        USING \"probe_model__dbt_tmp\" AS DBT_INTERNAL_SOURCE\n        \n            \n                \n            \n        \n        ON (DBT_INTERNAL_SOURCE.customer_id = DBT_INTERNAL_DEST.customer_id)\n    \n    WHEN MATCHED\n    THEN\n        UPDATE BY NAME\n    WHEN NOT MATCHED\n        \n    THEN\n        INSERT BY NAME",
+      "description": "merge with two source rows sharing a new unique_key value in one batch",
+      "name": "merge_duplicate_source_keys_new_key",
+      "rows_after_each_successful_step": [
+        [
+          [
+            1,
+            1,
+            10,
+            "2024-01-01 10:00:00",
+            1
+          ]
+        ],
+        [
+          [
+            1,
+            1,
+            10,
+            "2024-01-01 10:00:00",
+            1
+          ],
+          [
+            2,
+            2,
+            20,
+            "2024-01-01 10:00:00",
+            2
+          ],
+          [
+            2,
+            3,
+            30,
+            "2024-01-01 10:00:00",
+            2
+          ]
+        ]
+      ],
+      "steps": [
+        {
+          "error": null,
+          "step": "initial_load",
+          "success": true
+        },
+        {
+          "error": null,
+          "ops": [
+            {
+              "_ingest_seq": 2,
+              "amount": 20,
+              "customer_id": 2,
+              "id": 2
+            },
+            {
+              "_ingest_seq": 2,
+              "amount": 30,
+              "customer_id": 2,
+              "id": 3
+            }
+          ],
+          "step": "incremental_batch",
+          "success": true
+        }
+      ],
+      "strategy": "merge",
+      "unique_key": "customer_id"
+    },
+    {
+      "compiled_sql": "MERGE INTO \"probe\".\"main\".\"probe_model\" AS DBT_INTERNAL_DEST\n        USING \"probe_model__dbt_tmp\" AS DBT_INTERNAL_SOURCE\n        \n            \n                \n            \n        \n        ON (DBT_INTERNAL_SOURCE.customer_id = DBT_INTERNAL_DEST.customer_id)\n    \n    WHEN MATCHED\n    THEN\n        UPDATE BY NAME\n    WHEN NOT MATCHED\n        \n    THEN\n        INSERT BY NAME",
+      "description": "merge with two source rows matching the same existing unique_key value in one batch",
+      "name": "merge_duplicate_source_keys_existing_key",
+      "rows_after_each_successful_step": [
+        [
+          [
+            1,
+            1,
+            10,
+            "2024-01-01 10:00:00",
+            1
+          ]
+        ],
+        [
+          [
+            1,
+            2,
+            20,
+            "2024-01-01 10:00:00",
+            2
+          ]
+        ]
+      ],
+      "steps": [
+        {
+          "error": null,
+          "step": "initial_load",
+          "success": true
+        },
+        {
+          "error": null,
+          "ops": [
+            {
+              "_ingest_seq": 2,
+              "amount": 20,
+              "customer_id": 1,
+              "id": 2
+            },
+            {
+              "_ingest_seq": 2,
+              "amount": 30,
+              "customer_id": 1,
+              "id": 3
+            }
+          ],
+          "step": "incremental_batch",
+          "success": true
+        }
+      ],
+      "strategy": "merge",
+      "unique_key": "customer_id"
+    },
+    {
+      "compiled_sql": "delete from \"probe\".\"main\".\"probe_model\"\n            where (\n                customer_id) in (\n                select (customer_id)\n                from \"probe_model__dbt_tmp\"\n            );\n\n        \n    \n\n    insert into \"probe\".\"main\".\"probe_model\" (\"customer_id\", \"id\", \"amount\", \"event_time\", \"_ingest_seq\")\n    (\n        select \"customer_id\", \"id\", \"amount\", \"event_time\", \"_ingest_seq\"\n        from \"probe_model__dbt_tmp\"\n    )",
+      "description": "delete+insert with two source rows sharing an existing unique_key value in one batch",
+      "name": "delete_insert_duplicate_source_keys_existing_key",
+      "rows_after_each_successful_step": [
+        [
+          [
+            1,
+            1,
+            10,
+            "2024-01-01 10:00:00",
+            1
+          ]
+        ],
+        [
+          [
+            1,
+            2,
+            20,
+            "2024-01-01 10:00:00",
+            2
+          ],
+          [
+            1,
+            3,
+            30,
+            "2024-01-01 10:00:00",
+            2
+          ]
+        ]
+      ],
+      "steps": [
+        {
+          "error": null,
+          "step": "initial_load",
+          "success": true
+        },
+        {
+          "error": null,
+          "ops": [
+            {
+              "_ingest_seq": 2,
+              "amount": 20,
+              "customer_id": 1,
+              "id": 2
+            },
+            {
+              "_ingest_seq": 2,
+              "amount": 30,
+              "customer_id": 1,
+              "id": 3
+            }
+          ],
+          "step": "incremental_batch",
+          "success": true
+        }
+      ],
+      "strategy": "delete+insert",
+      "unique_key": "customer_id"
+    },
+    {
+      "compiled_sql": "MERGE INTO \"probe\".\"main\".\"probe_model\" AS DBT_INTERNAL_DEST\n        USING \"probe_model__dbt_tmp\" AS DBT_INTERNAL_SOURCE\n        \n            \n                \n                    \n                \n                    \n                \n            \n        \n        ON (DBT_INTERNAL_SOURCE.customer_id = DBT_INTERNAL_DEST.customer_id) AND (DBT_INTERNAL_SOURCE.event_day = DBT_INTERNAL_DEST.event_day)\n    \n    WHEN MATCHED\n    THEN\n        UPDATE BY NAME\n    WHEN NOT MATCHED\n        \n    THEN\n        INSERT BY NAME",
+      "description": "merge with a composite unique_key (customer_id, event_day)",
+      "name": "merge_composite_unique_key",
+      "rows_after_each_successful_step": [
+        [
+          [
+            1,
+            "2024-01-01",
+            10
+          ]
+        ],
+        [
+          [
+            1,
+            "2024-01-01",
+            20
+          ]
+        ]
+      ],
+      "steps": [
+        {
+          "error": null,
+          "step": "initial_load",
+          "success": true
+        },
+        {
+          "error": null,
+          "ops": [
+            {
+              "_ingest_seq": 2,
+              "amount": 20,
+              "customer_id": 1,
+              "id": 2
+            }
+          ],
+          "step": "incremental_batch",
+          "success": true
+        }
+      ],
+      "strategy": "merge",
+      "unique_key": [
+        "customer_id",
+        "event_day"
+      ]
+    }
+  ],
+  "engine": {
+    "dbt_core": "1.12.8",
+    "dbt_duckdb": "1.12.0",
+    "duckdb": "2.0.1",
+    "engine_schema": 1,
+    "mergeagain": "0.1.0"
+  }
+}

@@ -1,0 +1,101 @@
+id: d18_wrong_unique_key_grain
+title: Unique key coarser than the output grain deletes unrelated partitions
+kind: defective
+failure_pattern: wrong_unique_key_grain
+strategy: delete+insert
+materialization: incremental
+unique_key:
+- customer_id
+history_retaining: false
+equivalence:
+  mode: exact
+  key:
+  - customer_id
+  - event_day
+  ignore_columns: []
+  retention: none
+  justification: ''
+dataset:
+  columns:
+  - name: id
+    type: integer
+  - name: customer_id
+    type: integer
+  - name: amount
+    type: integer
+  - name: event_time
+    type: timestamp
+  key:
+  - id
+  rows:
+  - id: 1
+    customer_id: 1
+    amount: 10
+    event_time: '2024-01-01 09:00:00'
+  - id: 2
+    customer_id: 2
+    amount: 20
+    event_time: '2024-01-02 09:00:00'
+  - id: 3
+    customer_id: 1
+    amount: 15
+    event_time: '2024-01-02 09:00:00'
+  - id: 4
+    customer_id: 2
+    amount: 5
+    event_time: '2024-01-03 09:00:00'
+  - id: 5
+    customer_id: 1
+    amount: 7
+    event_time: '2024-01-04 09:00:00'
+model: |
+  select customer_id, cast(event_time as date) as event_day, sum(amount) as total_amount
+  from raw_events
+  {% if is_incremental() %}
+  where _ingest_seq = (select max(_ingest_seq) from raw_events)
+  {% endif %}
+  group by customer_id, cast(event_time as date)
+notes: Output grain is (customer_id, event_day) but delete+insert only declares customer_id.
+observed:
+  details:
+    columns:
+    - customer_id
+    - event_day
+    - total_amount
+    extra: []
+    extra_count: 0
+    missing:
+    - - 1
+      - '2024-01-01'
+      - 10
+    missing_count: 1
+  first_divergence_batch: 2
+  full_rows: 2
+  incremental_rows: 1
+  minimization:
+    algorithm: ddmin
+    initial_batches: 4
+    initial_ops: 5
+    minimal_batches: 2
+    minimal_ops: 2
+    oracle_calls: 13
+    oracle_unique_evaluations: 4
+  original_history_digest: 08d05f461c4f5f83
+  signature: missing_rows
+  summary: 'row multisets differ: 1 missing row(s) from incremental result, 0 extra row(s) in incremental result'
+history:
+  batches:
+  - ops:
+    - op: upsert
+      row:
+        id: 1
+        customer_id: 1
+        amount: 10
+        event_time: '2024-01-01 09:00:00'
+  - ops:
+    - op: upsert
+      row:
+        id: 5
+        customer_id: 1
+        amount: 7
+        event_time: '2024-01-04 09:00:00'

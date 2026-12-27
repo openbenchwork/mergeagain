@@ -1,0 +1,43 @@
+id: d02_strict_watermark_merge
+title: Strict event-time watermark drops a late event (merge)
+kind: defective
+failure_pattern: late_arrival_missed
+strategy: merge
+unique_key: [customer_id]
+equivalence:
+  mode: exact
+  key: [customer_id]
+  ignore_columns: []
+  retention: none
+dataset:
+  columns:
+  - {name: id, type: integer}
+  - {name: customer_id, type: integer}
+  - {name: amount, type: integer}
+  - {name: event_time, type: timestamp}
+  key: [id]
+  rows:
+  - {id: 1, customer_id: 1, amount: 10, event_time: '2024-01-01 10:00:00'}
+  - {id: 2, customer_id: 2, amount: 20, event_time: '2024-01-02 10:00:00'}
+  - {id: 3, customer_id: 1, amount: 15, event_time: '2024-01-03 10:00:00'}
+  - {id: 4, customer_id: 2, amount: 5, event_time: '2024-01-04 10:00:00'}
+  - {id: 5, customer_id: 1, amount: 7, event_time: '2024-01-05 10:00:00'}
+histories:
+- {generator: late_arrival, seed: 2, batches: 4}
+model: |-
+  {% if is_incremental() %}
+  select customer_id, sum(amount) as total_amount, max(event_time) as latest_event_time
+  from (
+      select customer_id, amount, event_time
+      from raw_events
+      where event_time > (select coalesce(max(latest_event_time), timestamp '1900-01-01') from {{ this }})
+      union all
+      select customer_id, total_amount as amount, latest_event_time as event_time
+      from {{ this }}
+  ) as combined
+  group by customer_id
+  {% else %}
+  select customer_id, sum(amount) as total_amount, max(event_time) as latest_event_time
+  from raw_events
+  group by customer_id
+  {% endif %}

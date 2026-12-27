@@ -1,0 +1,32 @@
+id: d12_hard_delete_ignored_delete_insert
+title: Physical source delete is never propagated (delete+insert)
+kind: defective
+failure_pattern: hard_delete_ignored
+strategy: delete+insert
+unique_key: [id]
+equivalence:
+  mode: exact
+  key: [id]
+  ignore_columns: []
+  retention: none
+dataset:
+  columns:
+  - {name: id, type: integer}
+  - {name: customer_id, type: integer}
+  - {name: amount, type: integer}
+  - {name: event_time, type: timestamp}
+  key: [id]
+  rows:
+  - {id: 1, customer_id: 1, amount: 10, event_time: '2024-01-01 10:00:00'}
+  - {id: 2, customer_id: 2, amount: 20, event_time: '2024-01-02 10:00:00'}
+  - {id: 3, customer_id: 1, amount: 15, event_time: '2024-01-02 10:00:00'}
+  - {id: 4, customer_id: 2, amount: 5, event_time: '2024-01-03 10:00:00'}
+  - {id: 5, customer_id: 1, amount: 7, event_time: '2024-01-04 10:00:00'}
+histories:
+- {generator: hard_delete, seed: 12, batches: 4}
+model: |-
+  select id, customer_id, amount, event_time, _ingest_seq
+  from raw_events
+  {% if is_incremental() %}
+  where _ingest_seq > (select coalesce(max(_ingest_seq), 0) from {{ this }})
+  {% endif %}

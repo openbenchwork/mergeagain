@@ -1,0 +1,11 @@
+-- MergeAgain SQL difference for fixture d17_merge_duplicate_source_keys
+-- Merge receives duplicate unique keys from one batch and creates duplicate keys
+-- Contract: mode=keyed key=['customer_id'] ignore_columns=[] retention=none
+-- First divergence: batch 2 kind=duplicate_keys
+-- Summary: key multiplicity violation for key ['customer_id']: 1 duplicate key(s) in incremental, 0 in full rebuild
+-- Minimal history: 2 batch(es), 3 operation(s)
+-- observed duplicate_keys_incremental: [{"key":{"customer_id":3},"rows":2}]
+-- Incremental relation: main."d17_merge_duplicate_source_keys"
+-- Full-rebuild twin:    main."d17_merge_duplicate_source_keys__full"
+
+-- No column metadata (execution failed before comparison).
